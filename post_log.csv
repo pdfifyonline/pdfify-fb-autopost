@@ -1,0 +1,4 @@
+date,day,tool,platform,status,info,time_utc
+2026-12-09,1,Merge PDF,facebook,failed,Facebook photo failed (403): {'message': '(#200) The permission(s) publish_actions are not available. It has been deprecated. If you want to provide a way for your app users to share content to Facebo,2026-12-08T19:47:49+00:00
+2026-12-09,1,Merge PDF,instagram,failed,"Facebook photo failed (403): {'message': '(#200) Unpublished posts must be posted to a page as the page itself.', 'type': 'OAuthException', 'code': 200, 'fbtrace_id': 'AW7loPtc16OOXFMSYfidosW'}",2026-12-08T19:47:49+00:00
+2026-12-09,1,Merge PDF,instagram_story,failed,"Facebook photo failed (403): {'message': '(#200) Unpublished posts must be posted to a page as the page itself.', 'type': 'OAuthException', 'code': 200, 'fbtrace_id': 'ABXzsqAJQuBCLOLrQxVaQtz'}",2026-12-08T19:47:49+00:00
