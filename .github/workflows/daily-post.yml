@@ -1,0 +1,78 @@
+name: PDFify daily post (Facebook + Instagram)
+
+on:
+  schedule:
+    # 11:00 UTC = 4:00 PM Pakistan (UTC+5).  Oman / UAE (UTC+4): use '0 12 * * *'
+    - cron: '0 11 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (build card, do not post)'
+        type: boolean
+        default: false
+      force:
+        description: 'Post even if today is already logged'
+        type: boolean
+        default: false
+      day:
+        description: 'Post this day number instead of today (blank = today)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pdfify-facebook-post
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Download Poppins fonts
+        run: |
+          mkdir -p fonts
+          for w in Regular Medium Bold; do
+            curl -fsSL -o "fonts/Poppins-$w.ttf" "https://github.com/google/fonts/raw/main/ofl/poppins/Poppins-$w.ttf" || echo "font $w download failed"
+          done
+
+      - name: Build cards and post everywhere
+        env:
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+          FORCE: ${{ inputs.force && '1' || '0' }}
+          DAY: ${{ inputs.day }}
+        run: |
+          ARGS=""
+          if [ "$FORCE" = "1" ]; then ARGS="$ARGS --force"; fi
+          if [ -n "$DAY" ]; then ARGS="$ARGS --day $DAY"; fi
+          python post_all.py $ARGS
+
+      - name: Keep today's card as a downloadable file
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: card
+          path: out/*.jpg
+          if-no-files-found: ignore
+          retention-days: 7
+
+      # committing the log also keeps the repo "active" so GitHub never pauses the schedule
+      - name: Save post log
+        if: always()
+        run: |
+          git config user.name  "pdfify-bot"
+          git config user.email "pdfify-bot@users.noreply.github.com"
+          git add post_log.csv || true
+          git diff --cached --quiet || (git commit -m "post log" && git push)
